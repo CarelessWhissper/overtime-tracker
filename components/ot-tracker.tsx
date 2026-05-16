@@ -2,6 +2,9 @@
 
 import * as React from "react";
 import { format } from "date-fns";
+import { LogOut } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { EntryForm } from "./entry-form";
 import { EntriesTable } from "./entries-table";
 import { ExportBar } from "./export-bar";
@@ -54,6 +57,13 @@ export function OtTracker({
     [refresh],
   );
 
+  const router = useRouter();
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/login");
+    router.refresh();
+  }
+
   return (
     <div className="container mx-auto max-w-6xl space-y-6 px-4 py-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -63,11 +73,16 @@ export function OtTracker({
             Log overtime sessions and export them to the OT request template.
           </p>
         </div>
-        <ExportBar
-          months={monthsForSelect}
-          currentMonth={currentMonth}
-          onSubmitted={() => refresh()}
-        />
+        <div className="flex items-center gap-2">
+          <ExportBar
+            months={monthsForSelect}
+            currentMonth={currentMonth}
+            onSubmitted={() => refresh()}
+          />
+          <Button variant="ghost" size="icon" onClick={logout} aria-label="Sign out">
+            <LogOut className="h-4 w-4" />
+          </Button>
+        </div>
       </header>
 
       <DeadlineBanner deadlineDay={deadlineDay} entries={entries} />

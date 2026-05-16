@@ -1,20 +1,24 @@
-import Database from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
-import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { migrate } from "drizzle-orm/libsql/migrator";
 import fs from "node:fs";
 import path from "node:path";
 
-const DB_DIR = path.resolve(process.cwd(), "data");
-const DB_PATH = path.join(DB_DIR, "ot.db");
 const MIGRATIONS_DIR = path.resolve(process.cwd(), "db/migrations");
 
-if (!fs.existsSync(DB_DIR)) fs.mkdirSync(DB_DIR, { recursive: true });
+function resolveUrl(): string {
+  const env = process.env.TURSO_DATABASE_URL;
+  if (env && env.length > 0) return env;
+  const dir = path.resolve(process.cwd(), "data");
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  return `file:${path.join(dir, "ot.db")}`;
+}
 
-const sqlite = new Database(DB_PATH);
-const db = drizzle(sqlite);
+const url = resolveUrl();
+const client = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN });
+const db = drizzle(client);
 
-console.log(`> migrating ${DB_PATH} using ${MIGRATIONS_DIR}`);
-migrate(db, { migrationsFolder: MIGRATIONS_DIR });
+console.log(`> migrating ${url} using ${MIGRATIONS_DIR}`);
+await migrate(db, { migrationsFolder: MIGRATIONS_DIR });
 console.log("> migrations applied");
-
-sqlite.close();
+client.close();
